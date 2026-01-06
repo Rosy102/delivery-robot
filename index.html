@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delivery Robot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+/* ===== GLOBAL ===== */
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:radial-gradient(circle at top, #0f2a44, #050d16);
+  color:white;
+  min-height:100vh;
+}
+
+/* ===== APP HEADER (LUÔN HIỆN) ===== */
+.app-header{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:56px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:20px;
+  font-weight:600;
+  background:linear-gradient(180deg,#1b4f72,#12344d);
+  color:#ffffff;
+  z-index:1000;
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+}
+
+/* ===== PANEL ===== */
+.panel{
+  width:380px;
+  margin:80px auto 24px auto; /* đẩy xuống dưới header */
+  background:#0c2235;
+  border-radius:24px;
+  padding:16px;
+  box-shadow:0 20px 50px rgba(0,0,0,.55);
+}
+
+/* ===== AUTO ===== */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+button{
+  padding:14px;
+  border:none;
+  border-radius:14px;
+  background:#2196f3;
+  color:white;
+  font-size:15px;
+  cursor:pointer;
+}
+button:active{transform:scale(.97)}
+.home{
+  grid-column:span 2;
+  background:#00b894;
+}
+
+.stop{
+  background:#d63031;
+  margin-top:12px;
+  width:100%;
+  font-weight:600;
+}
+.reset{
+  background:#f39c12;
+  margin-top:8px;
+  width:100%;
+  color:#111;
+  font-weight:600;
+}
+
+/* ===== STATUS ===== */
+.status{
+  margin-top:12px;
+  background:#061728;
+  padding:10px;
+  border-radius:12px;
+  text-align:center;
+  font-size:14px;
+}
+
+/* ===== MANUAL ===== */
+.manual{
+  margin-top:16px;
+  background:#061728;
+  border-radius:20px;
+  padding:16px;
+  text-align:center;
+}
+.manual h3{
+  margin:6px 0 10px;
+  font-weight:500;
+  opacity:.85;
+}
+.disabled{
+  opacity:.4;
+  pointer-events:none;
+}
+
+/* ===== CONTROL PAD ===== */
+.pad{
+  position:relative;
+  width:260px;
+  height:260px;
+  margin:14px auto;
+  border-radius:50%;
+  background:radial-gradient(circle,#0f3b5c,#062238);
+}
+
+.dir{
+  position:absolute;
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  background:#3fa9f5;
+  border:none;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.dir svg{
+  width:26px;
+  height:26px;
+}
+.dir svg path{
+  stroke:#fff;
+  stroke-width:3;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  fill:none;
+}
+.center{
+  background:#ff5252;
+}
+.center svg rect{fill:#fff}
+
+/* positions – đã giãn khoảng cách */
+.up    { top:16px; left:104px; }
+.down  { bottom:16px; left:104px; }
+.left  { left:16px; top:104px; }
+.right { right:16px; top:104px; }
+
+.ul { top:40px; left:40px; }
+.ur { top:40px; right:40px; }
+.dl { bottom:40px; left:40px; }
+.dr { bottom:40px; right:40px; }
+
+.center{ top:104px; left:104px; }
+
+/* ===== ROTATE ===== */
+.rotate{
+  display:flex;
+  justify-content:space-between;
+  margin-top:10px;
+}
+.rotate button{
+  width:48%;
+  background:#6c5ce7;
+}
+
+/* ===== SPEED ===== */
+.speed{
+  margin-top:12px;
+  font-size:14px;
+}
+input[type=range]{width:100%}
+</style>
+</head>
+
+<body>
+
+<!-- APP HEADER -->
+<div class="app-header">
+  🤖 Delivery Robot
+</div>
+
+<div class="panel">
+
+  <!-- AUTO CONTROL -->
+  <div class="grid">
+    <button onclick="startAuto('Room 101')">Room 101</button>
+    <button onclick="startAuto('Room 102')">Room 102</button>
+    <button onclick="startAuto('Room 103')">Room 103</button>
+    <button onclick="startAuto('Room 104')">Room 104</button>
+    <button class="home" onclick="startAuto('Pharmacy')">🏥 Pharmacy</button>
+  </div>
+
+  <button class="stop" onclick="emergency()">🛑 EMERGENCY STOP</button>
+  <button class="reset" onclick="resetSystem()">🔄 RESET SYSTEM</button>
+
+  <div class="status" id="status">Mode: IDLE</div>
+
+  <!-- MANUAL CONTROL -->
+  <div class="manual disabled" id="manual">
+    <h3>Manual Control</h3>
+
+    <div class="pad">
+
+      <button class="dir ul" onclick="move('ul')">
+        <svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M6 6 L6 12 M6 6 L12 6"/></svg>
+      </button>
+
+      <button class="dir up" onclick="move('up')">
+        <svg viewBox="0 0 24 24"><path d="M12 4 L12 20 M12 4 L6 10 M12 4 L18 10"/></svg>
+      </button>
+
+      <button class="dir ur" onclick="move('ur')">
+        <svg viewBox="0 0 24 24"><path d="M18 6 L6 18 M18 6 L12 6 M18 6 L18 12"/></svg>
+      </button>
+
+      <button class="dir left" onclick="move('left')">
+        <svg viewBox="0 0 24 24"><path d="M4 12 L20 12 M4 12 L10 6 M4 12 L10 18"/></svg>
+      </button>
+
+      <button class="dir center" onclick="move('stop')">
+        <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      </button>
+
+      <button class="dir right" onclick="move('right')">
+        <svg viewBox="0 0 24 24"><path d="M20 12 L4 12 M20 12 L14 6 M20 12 L14 18"/></svg>
+      </button>
+
+      <button class="dir dl" onclick="move('dl')">
+        <svg viewBox="0 0 24 24"><path d="M6 18 L18 6 M6 18 L6 12 M6 18 L12 18"/></svg>
+      </button>
+
+      <button class="dir down" onclick="move('down')">
+        <svg viewBox="0 0 24 24"><path d="M12 20 L12 4 M12 20 L6 14 M12 20 L18 14"/></svg>
+      </button>
+
+      <button class="dir dr" onclick="move('dr')">
+        <svg viewBox="0 0 24 24"><path d="M18 18 L6 6 M18 18 L12 18 M18 18 L18 12"/></svg>
+      </button>
+
+    </div>
+
+    <div class="rotate">
+      <button onclick="rotate(-1)">⟲ Rotate</button>
+      <button onclick="rotate(1)">⟳ Rotate</button>
+    </div>
+
+    <div class="speed">
+      Speed Motor
+      <input type="range" min="0.1" max="1" step="0.1" value="0.3"
+             oninput="speed=this.value">
+    </div>
+  </div>
+
+</div>
+
+<script>
+let MODE="IDLE", EM=false, autoTimer=null;
+let speed=0.3;
+
+const manual=document.getElementById("manual");
+const status=document.getElementById("status");
+
+function update(t){status.innerText=t}
+function disable(m){manual.classList.toggle("disabled",m)}
+
+function startAuto(room){
+  if(EM) return;
+  MODE="AUTO";
+  disable(true);
+  update("AUTO → "+room);
+  clearTimeout(autoTimer);
+  autoTimer=setTimeout(()=>arrive(room),4000);
+}
+
+function arrive(room){
+  MODE="MANUAL";
+  disable(false);
+  update("MANUAL (Arrived "+room+")");
+}
+
+function emergency(){
+  EM=true;
+  MODE="STOP";
+  disable(true);
+  update("🚨 EMERGENCY STOP");
+}
+
+function resetSystem(){
+  if(!EM) return;
+  EM=false;
+  MODE="IDLE";
+  disable(true);
+  update("Mode: IDLE");
+}
+
+function move(d){
+  if(EM || MODE!=="MANUAL") return;
+  let v=speed, vx=0, vy=0;
+  if(d==="up"){vx=v}
+  if(d==="down"){vx=-v}
+  if(d==="left"){vy=-v}
+  if(d==="right"){vy=v}
+  if(d==="ul"){vx=v;vy=-v}
+  if(d==="ur"){vx=v;vy=v}
+  if(d==="dl"){vx=-v;vy=-v}
+  if(d==="dr"){vx=-v;vy=v}
+  console.log({vx,vy});
+}
+
+function rotate(dir){
+  if(EM || MODE!=="MANUAL") return;
+  console.log({vx:0,vy:0,w:dir*speed});
+}
+</script>
+
+</body>
+</html>
